@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SkyRadar — Radar ADS-B &amp; Navigation</title>
   <meta name="theme-color" content="#0284c7" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -73,7 +74,10 @@
 
       <div class="flex items-center justify-end">
         <a
-          href="#apercu"
+          data-radar-link
+          href="https://avions-radar.onrender.com/avions-au-dessus-de-moi.html"
+          target="_blank"
+          rel="noopener noreferrer"
           class="rounded-lg bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-700"
         >
           Lancer le radar
@@ -205,7 +209,6 @@
       </div>
     </section>
 
-    <!-- Vidéo de présentation -->
     <section id="video" class="mx-auto max-w-7xl px-4 pb-8 pt-2 sm:px-6">
       <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div>
@@ -306,7 +309,13 @@
   <footer class="border-t border-slate-200 bg-white">
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-slate-600 sm:px-6">
       <span class="font-semibold text-slate-900">SkyRadar</span>
-      <a href="#apercu" class="rounded-lg bg-sky-600 px-3.5 py-1.5 font-semibold text-white transition hover:bg-sky-700">
+      <a
+        data-radar-link
+        href="https://avions-radar.onrender.com/avions-au-dessus-de-moi.html"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="rounded-lg bg-sky-600 px-3.5 py-1.5 font-semibold text-white transition hover:bg-sky-700"
+      >
         Lancer le radar
       </a>
     </div>
@@ -320,6 +329,13 @@
   ></div>
 
   <script>
+    const RADAR_URL = 'https://avions-radar.onrender.com/avions-au-dessus-de-moi.html';
+    document.querySelectorAll('[data-radar-link]').forEach((link) => {
+      link.setAttribute('href', RADAR_URL);
+      link.setAttribute('target', '_blank');
+      link.setAttribute('rel', 'noopener noreferrer');
+    });
+
     const tabRadar = document.getElementById('tab-radar');
     const tabNav = document.getElementById('tab-nav');
     const panelRadar = document.getElementById('panel-radar');
@@ -429,6 +445,12 @@
           : 'Utilise le menu du navigateur (⋮ / …) → Installer l’application.'
       );
     });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
