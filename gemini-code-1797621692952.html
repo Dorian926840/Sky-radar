@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avions autour de moi — Radar ADS-B &amp; Navigation</title>
+  <meta name="theme-color" content="#0284c7" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-page: #eef4fb;
+      --ink: #0f172a;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(14, 165, 233, 0.14), transparent 42%),
+        radial-gradient(circle at 88% 8%, rgba(37, 99, 235, 0.12), transparent 38%),
+        var(--bg-page);
+      color: var(--ink);
+    }
+
+    .capture-crop {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 48%;
+      transform: scale(1.06);
+      transform-origin: center;
+      transition: transform 0.25s ease, object-fit 0.25s ease;
+    }
+
+    .capture-full {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      transform: scale(1);
+      background-color: #e8eef5;
+      transition: transform 0.25s ease, object-fit 0.25s ease;
+    }
+
+    .altitude-bar {
+      background: linear-gradient(90deg, #f59e0b 0%, #22c55e 28%, #06b6d4 54%, #3b82f6 78%, #8b5cf6 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <header class="sticky top-0 z-30 border-b border-slate-200/90 bg-white/85 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <a href="#" class="flex items-center gap-2.5 text-sm font-bold tracking-tight text-slate-950 sm:text-base">
+        <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-sky-600 text-xs font-black text-white shadow-sm">
+          ✈
+        </span>
+        <span>Avions autour de moi</span>
+      </a>
+
+      <div class="flex items-center gap-4 sm:gap-6">
+        <nav aria-label="Navigation principale" class="flex items-center gap-4 text-xs font-medium text-slate-600 sm:text-sm">
+          <a href="#apercu" class="transition hover:text-slate-950">Aperçu</a>
+          <a href="#modules" class="transition hover:text-slate-950">Modules</a>
+          <button
+            type="button"
+            id="install-btn"
+            class="inline-flex items-center gap-1.5 rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 transition hover:bg-sky-100"
+          >
+            <span>Installer</span>
+          </button>
+        </nav>
+
+        <a
+          href="#apercu"
+          class="rounded-lg bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-700"
+        >
+          Lancer le radar
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="apercu" class="mx-auto max-w-7xl px-4 pb-8 pt-7 sm:px-6 sm:pt-10">
+      <div class="mb-5 flex flex-col justify-between gap-4 border-b border-slate-200/90 pb-5 md:flex-row md:items-end">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-sky-700">
+            Radar ADS-B &amp; Préparation VFR
+          </p>
+          <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+            Suivi ADS-B en direct, fiches vol et navigation
+          </h1>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg border border-slate-200 bg-white p-1 shadow-xs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              id="tab-radar"
+              aria-selected="true"
+              class="rounded-md bg-sky-600 px-3.5 py-1.5 text-xs font-semibold text-white transition"
+            >
+              Radar ADS-B
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-nav"
+              aria-selected="false"
+              class="rounded-md px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              Navigation intégrée
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="toggle-crop-btn"
+            class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-xs transition hover:bg-slate-50"
+          >
+            Cadrage : Recadré
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/5">
+        <div class="relative h-[440px] w-full overflow-hidden bg-[#e8eef5] sm:h-[560px]">
+          <!-- Onglet 1 : Radar ADS-B -->
+          <div id="panel-radar" class="relative h-full w-full">
+            <img
+              id="img-radar"
+              alt="Radar ADS-B — UAE4PV Airbus A380-800 OMDB vers LIMC"
+              class="capture-crop hidden h-full w-full"
+            />
+            <div
+              id="placeholder-radar"
+              class="flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center"
+            >
+              <span class="rounded-full bg-sky-100 px-3 py-1 font-mono text-[11px] font-semibold text-sky-800">
+                assets/radar.png
+              </span>
+              <p class="text-sm font-semibold text-slate-700">
+                En attente de la capture Radar ADS-B
+              </p>
+              <p class="max-w-md text-xs text-slate-500">
+                Dépose le fichier <code class="font-mono text-slate-700">assets/radar.png</code> sur ton hébergement : il s'affichera automatiquement.
+              </p>
+            </div>
+          </div>
+
+          <!-- Onglet 2 : Navigation intégrée -->
+          <div id="panel-nav" class="relative hidden h-full w-full">
+            <img
+              id="img-nav"
+              alt="Navigation intégrée — LFOR, LFPN, LFOE, LFOR"
+              class="capture-crop hidden h-full w-full"
+            />
+            <div
+              id="placeholder-nav"
+              class="flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center"
+            >
+              <span class="rounded-full bg-sky-100 px-3 py-1 font-mono text-[11px] font-semibold text-sky-800">
+                assets/nav.png
+              </span>
+              <p class="text-sm font-semibold text-slate-700">
+                En attente de la capture Navigation intégrée
+              </p>
+              <p class="max-w-md text-xs text-slate-500">
+                Dépose le fichier <code class="font-mono text-slate-700">assets/nav.png</code> sur ton hébergement : il s'affichera automatiquement.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+            <span class="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+              <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+              <span id="capture-caption">UAE4PV · A388 · OMDB → LIMC</span>
+            </span>
+            <span class="hidden text-slate-300 sm:inline">|</span>
+            <div class="hidden items-center gap-2 sm:flex">
+              <div class="altitude-bar h-1.5 w-24 rounded-full"></div>
+              <span class="font-mono text-[10px] text-slate-500">0–40k ft</span>
+            </div>
+          </div>
+
+          <div class="relative">
+            <button
+              type="button"
+              id="toggle-freq-btn"
+              class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              ▸ Fréquences Départ : LHR (EGLL)
+            </button>
+            <div
+              id="freq-drawer"
+              class="mt-2 hidden rounded-md border border-slate-200 bg-white px-3 py-2 font-mono text-[11px] text-slate-700 shadow-sm"
+            >
+              ATIS 128.075 · Ground 121.700 · Tower 118.500
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="modules" class="mx-auto max-w-7xl px-4 pb-14 pt-3 sm:px-6">
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="text-base font-bold tracking-tight text-slate-950 sm:text-lg">
+          Modules de l'application
+        </h2>
+        <span class="font-mono text-xs text-slate-500">1 — 8</span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <article class="rounded-xl border-t-4 border-blue-600 bg-white p-4 shadow-xs ring-1 ring-slate-200/80">
+          <span class="inline-flex h-6 w-6 items-center justify-center rounded bg-blue-600 font-mono text-xs font-bold text-white">1</span>
+          <h3 class="mt-2.5 text-sm font-bold text-slate-900">Radar ADS-B multi-sources</h3>
+          <p class="mt-1 text-xs leading-relaxed text-slate-600">Agrégation temps réel, silhouettes par type, cercle de portée et recherche rapide.</p>
+        </article>
+        <article class="rounded-xl border-t-4 border-cyan-600 bg-white p-4 shadow-xs ring-1 ring-slate-200/80">
+          <span class="inline-flex h-6 w-6 items-center justify-center rounded bg-cyan-600 font-mono text-xs font-bold text-white">2</span>
+          <h3 class="mt-2.5 text-sm font-bold text-slate-900">Fiches avion &amp; fréquences</h3>
+          <p class="mt-1 text-xs leading-relaxed text-slate-600">Immatriculation, compagnie, route départ/arrivée, télémétrie et fréquences VHF.</p>
+        </article>
+        <article class="rounded-xl border-t-4 border-indigo-600 bg-white p-4 shadow-xs ring-1 ring-slate-200/80">
+          <span class="inline-flex h-6 w-6 items-center justify-center rounded bg-indigo-600 font-mono text-xs font-bold text-white">3</span>
+          <h3 class="mt-2.5 text-sm font-bold text-slate-900">Cartes SIA &amp; approche</h3>
+          <p class="mt-1 text-xs leading-relaxed text-slate-600">Accès direct aux cartes VAC, procédures d'approche et repères terrain.</p>
+        </article>
+        <article class="rounded-xl border-t-4 border-emerald-600 bg-white p-4 shadow-xs ring-1 ring-slate-200/80">
+          <span class="inline-flex h-6 w-6 items-center justify-center rounded bg-emerald-600 font-mono text-xs font-bold text-white">4</span>
+          <h3 class="mt-2.5 text-sm font-bold text-slate-900">Modes Cinéma, Replay &amp; Navigation</h3>
+          <p class="mt-1 text-xs leading-relaxed text-slate-600">Vue cockpit, lecture différée et tracé VFR avec caps et distances NM.</p>
+        </article>
+        <article class="rounded-xl border-t-4 border-violet-600 bg-white p-4 shadow-xs ring-1 ring-slate-200/80">
+          <span class="inline-flex h-6 w-6 items-center justify-center rounded bg-violet-600 font-mono text-xs font-bold text-white">5</span>
+          <h3 class="mt-2.5 text-sm font-bold text-slate-900">Entraînement psychotechnique</h3>
+          <p class="mt-1 text-xs leading-relaxed text-slate-600">Exercices chronométrés d'orientation spatiale, logique et attention.</p>
+        </article>
+        <article class="rounded-xl border-t-4 border-amber-600 bg-white p-4 shadow-xs ring-1 ring-slate-200/80">
+          <span class="inline-flex h-6 w-6 items-center justify-center rounded bg-amber-600 font-mono text-xs font-bold text-white">6</span>
+          <h3 class="mt-2.5 text-sm font-bold text-slate-900">Plane Guesser &amp; quiz</h3>
+          <p class="mt-1 text-xs leading-relaxed text-slate-600">Reconnaissance de silhouettes, livrées, codes OACI/IATA et défis quotidiens.</p>
+        </article>
+        <article class="rounded-xl border-t-4 border-sky-600 bg-white p-4 shadow-xs ring-1 ring-slate-200/80">
+          <span class="inline-flex h-6 w-6 items-center justify-center rounded bg-sky-600 font-mono text-xs font-bold text-white">7</span>
+          <h3 class="mt-2.5 text-sm font-bold text-slate-900">Météo intégrée</h3>
+          <p class="mt-1 text-xs leading-relaxed text-slate-600">Vents, couverture nuageuse et conditions locales superposées à la carte.</p>
+        </article>
+        <article class="rounded-xl border-t-4 border-rose-600 bg-white p-4 shadow-xs ring-1 ring-slate-200/80">
+          <span class="inline-flex h-6 w-6 items-center justify-center rounded bg-rose-600 font-mono text-xs font-bold text-white">8</span>
+          <h3 class="mt-2.5 text-sm font-bold text-slate-900">NOTAM intégrés</h3>
+          <p class="mt-1 text-xs leading-relaxed text-slate-600">Restrictions temporaires, zones actives et consignes aéronautiques intégrées.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-slate-600 sm:px-6">
+      <span class="font-semibold text-slate-900">Avions autour de moi</span>
+      <a href="#apercu" class="rounded-lg bg-sky-600 px-3.5 py-1.5 font-semibold text-white transition hover:bg-sky-700">
+        Lancer le radar
+      </a>
+    </div>
+  </footer>
+
+  <!-- Toast discret pour le bouton Installer -->
+  <div
+    id="install-toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-5 right-5 z-50 hidden max-w-xs rounded-xl border border-slate-200 bg-slate-950 px-4 py-3 text-xs font-medium text-white shadow-xl"
+  ></div>
+
+  <script>
+    const tabRadar = document.getElementById('tab-radar');
+    const tabNav = document.getElementById('tab-nav');
+    const panelRadar = document.getElementById('panel-radar');
+    const panelNav = document.getElementById('panel-nav');
+    const imgRadar = document.getElementById('img-radar');
+    const imgNav = document.getElementById('img-nav');
+    const placeholderRadar = document.getElementById('placeholder-radar');
+    const placeholderNav = document.getElementById('placeholder-nav');
+    const caption = document.getElementById('capture-caption');
+    const cropBtn = document.getElementById('toggle-crop-btn');
+    const freqBtn = document.getElementById('toggle-freq-btn');
+    const freqDrawer = document.getElementById('freq-drawer');
+    const installBtn = document.getElementById('install-btn');
+    const installToast = document.getElementById('install-toast');
+
+    let cropped = true;
+    let deferredInstallPrompt = null;
+
+    function attachAsset(imgEl, placeholderEl, src) {
+      imgEl.addEventListener('load', () => {
+        placeholderEl.classList.add('hidden');
+        imgEl.classList.remove('hidden');
+      });
+      imgEl.addEventListener('error', () => {
+        imgEl.classList.add('hidden');
+        placeholderEl.classList.remove('hidden');
+      });
+      imgEl.src = src;
+    }
+
+    attachAsset(imgRadar, placeholderRadar, 'assets/radar.png');
+    attachAsset(imgNav, placeholderNav, 'assets/nav.png');
+
+    function setTab(mode) {
+      const isNav = mode === 'nav';
+      panelRadar.classList.toggle('hidden', isNav);
+      panelNav.classList.toggle('hidden', !isNav);
+
+      tabRadar.className = isNav
+        ? 'rounded-md px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100'
+        : 'rounded-md bg-sky-600 px-3.5 py-1.5 text-xs font-semibold text-white transition';
+      tabNav.className = isNav
+        ? 'rounded-md bg-sky-600 px-3.5 py-1.5 text-xs font-semibold text-white transition'
+        : 'rounded-md px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100';
+
+      tabRadar.setAttribute('aria-selected', String(!isNav));
+      tabNav.setAttribute('aria-selected', String(isNav));
+      caption.textContent = isNav
+        ? 'LFOR → LFPN → LFOE → LFOR · 104 NM · 1 h 05'
+        : 'UAE4PV · A388 · OMDB → LIMC';
+    }
+
+    tabRadar.addEventListener('click', () => setTab('radar'));
+    tabNav.addEventListener('click', () => setTab('nav'));
+
+    cropBtn.addEventListener('click', () => {
+      cropped = !cropped;
+      const cls = cropped ? 'capture-crop h-full w-full' : 'capture-full h-full w-full';
+      const radarVisible = !imgRadar.classList.contains('hidden');
+      const navVisible = !imgNav.classList.contains('hidden');
+      imgRadar.className = `${cls} ${radarVisible ? '' : 'hidden'}`;
+      imgNav.className = `${cls} ${navVisible ? '' : 'hidden'}`;
+      cropBtn.textContent = cropped ? 'Cadrage : Recadré' : 'Cadrage : Plein cadre';
+    });
+
+    freqBtn.addEventListener('click', () => {
+      const isOpen = !freqDrawer.classList.contains('hidden');
+      freqDrawer.classList.toggle('hidden', isOpen);
+      freqBtn.textContent = `${isOpen ? '▸' : '▾'} Fréquences Départ : LHR (EGLL)`;
+    });
+
+    let toastTimer = null;
+    function showToast(message) {
+      installToast.textContent = message;
+      installToast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => installToast.classList.add('hidden'), 4200);
+    }
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        return;
+      }
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      showToast(
+        isIos
+          ? 'Sur iPhone/iPad : Partager → Sur l’écran d’accueil.'
+          : 'Utilise le menu du navigateur (⋮ / …) → Installer l’application.'
+      );
+    });
+  </script>
+</body>
+</html>
